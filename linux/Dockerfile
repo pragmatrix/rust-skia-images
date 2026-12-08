@@ -112,6 +112,19 @@ RUN git clone https://github.com/emscripten-core/emsdk.git \
 	&& (cd emsdk && ./emsdk install ${EMSCRIPTEN_VER}) \
 	&& (cd emsdk && ./emsdk activate ${EMSCRIPTEN_VER})
 
+# wasm32-unknown-unknown
+# rust-skia compiles Skia for this target with the WASI SDK, and finds it at /opt/wasi-sdk.
+# Release 33 is the one rust-skia pins, because release 34 makes the released bindgen panic on
+# libc++'s headers (https://github.com/rust-lang/rust-bindgen/issues/3397).
+
+ENV WASI_SDK_VER=33
+
+RUN curl --http1.1 -sSfL -o wasi-sdk.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${WASI_SDK_VER}/wasi-sdk-${WASI_SDK_VER}.0-x86_64-linux.tar.gz \
+	&& mkdir /opt/wasi-sdk \
+	&& tar -xzf wasi-sdk.tar.gz -C /opt/wasi-sdk --strip-components=1 \
+	&& rm wasi-sdk.tar.gz \
+	&& /opt/wasi-sdk/bin/clang --version
+
 # Needed for cross compilation to aarch64-unknown-linux-gnu
 # Enable multiarch for arm64 to install cross-compilation libraries
 RUN dpkg --add-architecture arm64
